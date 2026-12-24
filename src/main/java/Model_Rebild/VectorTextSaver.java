@@ -23,7 +23,7 @@ public class VectorTextSaver {
     }
 
     private static void writeShape(BufferedWriter w, Shape shape) throws IOException {
-        // Разворачиваем цепочку: внешний → внутренний
+        //разворачиваем цепочку: внешний → внутренний
         List<ShapeDecorator> decorators = new ArrayList<>();
         Shape current = shape;
         while (current instanceof ShapeDecorator dec) {
@@ -31,7 +31,7 @@ public class VectorTextSaver {
             current = dec.getInner();
         }
         if (!(current instanceof Polygon polygon)) {
-            return;   // не полигон — пропускаем (в векторе только полигоны)
+            return;   //не полигон — пропускаем
         }
 
         w.write("POLYGON\n");
@@ -41,7 +41,7 @@ public class VectorTextSaver {
         w.write(String.format(Locale.ROOT, "  STROKE_COLOR %s%n", toHex(polygon.getStrokeColor())));
         w.write(String.format(Locale.ROOT, "  STROKE_WIDTH %.2f%n", polygon.getStrokeWidth()));
 
-        // Декораторы — в порядке «внутри → снаружи» (реверс, т.к. собрали снаружи внутрь)
+        //декораторы — в порядке «внутри → снаружи» (реверс, т.к. собрали снаружи внутрь)
         for (int i = decorators.size() - 1; i >= 0; i--) {
             writeDecorator(w, decorators.get(i));
         }
@@ -58,7 +58,6 @@ public class VectorTextSaver {
             w.write(String.format(Locale.ROOT, "  SHADOW %s %.2f %.2f%n",
                     toHex(shadow.getShadowColor()), shadow.getDx(), shadow.getDy()));
         }
-        // Новый декоратор = добавить else-if сюда
     }
 
     private static String toHex(Color c) {

@@ -1,8 +1,6 @@
 package Model_Rebild;
 
-import Model.PolygonTool;
-import Model.Shape;
-import Model.Tool;
+import Model.*;
 import javafx.scene.canvas.GraphicsContext;
 import java.util.ArrayList;
 import java.util.List;
@@ -59,4 +57,33 @@ public class DrCanvas_R extends javafx.scene.canvas.Canvas {
 
     public List<Shape> getVector() { return vector; }
     public List<Pixel_R> getRaster() { return raster; }
+
+
+    //найти базовый полигон и вернуть Shape
+    public Polygon getBasePolygon(Shape shape) {
+        Shape current = shape;
+        while (current instanceof ShapeDecorator dec) {
+            current = dec.getInner();
+        }
+        if (current instanceof Polygon p) {
+            return p;
+        }
+        return null;
+    }
+
+    //найти индекс полигона с которым работаем
+    public int findShapeIndexAt(double x, double y) {
+        // Идем с конца (верхние слои) в начало
+        for (int i = vector.size() - 1; i >= 0; i--) {
+            Polygon p = getBasePolygon(vector.get(i));
+            if (p != null && p.contains(x, y)) {
+                return i;
+            }
+        }
+        return -1; // не найдено
+    }
+
+    public Tool getCurTool() {
+        return curTool;
+    }
 }

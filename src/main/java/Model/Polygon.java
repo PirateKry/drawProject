@@ -49,4 +49,13 @@ public class Polygon implements Shape {
         g.setLineWidth(strokeWidth);
         g.strokePolygon(xs, ys, n);
     }
+
+    //защита
+    public boolean contains(double px, double py) {
+        javafx.scene.shape.Polygon fxPoly = new javafx.scene.shape.Polygon();
+        for (double[] v : vertices) {
+            fxPoly.getPoints().addAll(v[0], v[1]);
+        }
+        return fxPoly.contains(px, py);
+    }
 }
