@@ -13,7 +13,7 @@ public class PngSaver {
 
     public static void save(DrCanvas_R canvas, File file) throws IOException {
         SnapshotParameters params = new SnapshotParameters();
-        params.setFill(Color.WHITE);   // фон (по умолчанию прозрачный)
+        params.setFill(Color.WHITE);
         WritableImage image = canvas.snapshot(params, null);
         ImageIO.write(SwingFXUtils.fromFXImage(image, null), "png", file);
     }

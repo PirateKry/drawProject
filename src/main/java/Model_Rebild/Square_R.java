@@ -21,7 +21,7 @@ public class Square_R extends Pixel_R{
 
     @Override
     public void draw(GraphicsContext g) {
-        g.setFill(color);                    // растр = заливка, не контур
-        g.fillRect(x, y, width, height);              // ← заполненный прямоугольник
+        g.setFill(color);
+        g.fillRect(x, y, width, height);
     }
 }

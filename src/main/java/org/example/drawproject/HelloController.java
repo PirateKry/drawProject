@@ -15,6 +15,14 @@ public class HelloController {
     @FXML private DrCanvas_R drawingCanvas;
     @FXML private Label toolLabel;
 
+    //защита
+    @FXML private Button styleButton;
+
+    //дабвление стилей
+    @FXML private Button styleFillButton;
+    @FXML private Button styleBorderButton;
+    @FXML private Button styleShadowButton;
+
     //элементы управления кнопки выбора инструмента
     @FXML private Button circleButton;
     @FXML private Button squareButton;
@@ -58,6 +66,9 @@ public class HelloController {
     //векторный инструмент (пишет в vector через декораторы)
     private PolygonTool_R polygonTool;
 
+    private PolygonTool_R polygonToolShAndBord;
+    private String pendingStyleAction = null; // "FILL", "BORDER", "SHADOW" или null
+
     //инициализация
     @FXML
     public void initialize() {
@@ -70,6 +81,25 @@ public class HelloController {
 
         //векторный инструмент: декораторы применяются в момент finish()
         polygonTool = new PolygonTool_R(drawingCanvas, p -> decoratePolygon(p));
+
+        //защита
+        //polygonToolShAndBord = new PolygonTool_R(drawingCanvas, p -> decoratePolygonShadowAndBorder(p));
+
+        styleFillButton.setOnAction(e -> {pendingStyleAction = "FILL"; toolLabel.setText("Режим: Кликните на полигон, чтобы добавить ЗАЛИВКУ");
+        });
+
+        styleBorderButton.setOnAction(e -> {pendingStyleAction = "BORDER"; toolLabel.setText("Режим: Кликните на полигон, чтобы добавить КОНТУР");
+        });
+
+        styleShadowButton.setOnAction(e -> {pendingStyleAction = "SHADOW"; toolLabel.setText("Режим: Кликните на полигон, чтобы добавить ТЕНЬ");
+        });
+
+        //при выборе обычных инструментов сбрасываем режим стиля
+        circleButton.setOnAction(e -> { pendingStyleAction = null; selectTool(circleTool); });
+        squareButton.setOnAction(e -> { pendingStyleAction = null; selectTool(squareTool); });
+        triangleButton.setOnAction(e -> { pendingStyleAction = null; selectTool(triangleTool); });
+        polygonButton.setOnAction(e -> { pendingStyleAction = null; selectTool(polygonTool); });
+
 
         //спиннеры растровых параметров
         circleRadSpinner.setValueFactory(new SpinnerValueFactory.DoubleSpinnerValueFactory(1, 200, 20));
@@ -106,7 +136,7 @@ public class HelloController {
         colorPicker.setOnAction(e -> applyColor(colorPicker.getValue()));
 
         //обработчик событий нажатия кнопок
-        circleButton.setOnAction(e -> selectTool(circleTool));
+        //circleButton.setOnAction(e -> selectTool(circleTool));
         squareButton.setOnAction(e -> selectTool(squareTool));
         triangleButton.setOnAction(e -> selectTool(triangleTool));
         polygonButton.setOnAction(e -> selectTool(polygonTool));
@@ -118,6 +148,33 @@ public class HelloController {
         savePngButton.setOnAction(e -> onSavePng());
         saveTextButton.setOnAction(e -> onSaveText());
         loadTextButton.setOnAction(e -> onLoadText());
+
+        styleButton.setOnAction(e -> {
+            pendingStyleAction = "ALL_STYLES";
+            toolLabel.setText("Режим: Кликните на полигон, чтобы применить стиль (Красная заливка, Синяя тень, Зеленый контур)");
+        });
+
+        drawingCanvas.setOnMouseClicked(e -> {
+            // 1. Проверяем логику стилей
+            if (pendingStyleAction != null) {
+                int index = drawingCanvas.findShapeIndexAt(e.getX(), e.getY());
+                if (index != -1) {
+                    Shape currentShape = drawingCanvas.getVector().get(index);
+                    Shape newShape = rebuildShapeWithStyle(currentShape, pendingStyleAction);
+
+                    drawingCanvas.getVector().set(index, newShape);
+                    drawingCanvas.repaint();
+                    pendingStyleAction = null;
+                }
+                return; // Если в режиме стиля — дальше не идем
+            }
+
+            // 2. ЛОГИКА ЗАВЕРШЕНИЯ ПОЛИГОНА (двойной клик)
+            if (e.getClickCount() == 2 && drawingCanvas.getCurTool() instanceof PolygonTool_R pt) {
+                pt.finish(); // Завершаем полигон
+                drawingCanvas.repaint(); // Перерисовываем холст
+            }
+        });
     }
 
     private void onSavePng() {
@@ -154,8 +211,17 @@ public class HelloController {
         if (file == null) return;
         try {
             List<Shape> loaded = VectorTextLoader.load(file);
+
+            // === ВРЕМЕННАЯ ОТЛАДКА ===
+            System.out.println("Загружено фигур: " + loaded.size());
+            if (loaded.isEmpty()) {
+                showError("Файл пуст или формат не распознан", new Exception("Список пуст"));
+                return;
+            }
+            // =========================
+
             drawingCanvas.getVector().clear();
-            drawingCanvas.getVector().addAll(loaded);   // ← только vector
+            drawingCanvas.getVector().addAll(loaded);
             drawingCanvas.repaint();
         } catch (Exception ex) {
             showError("Не удалось загрузить вектор", ex);
@@ -200,5 +266,75 @@ public class HelloController {
                     borderWidthSpinner.getValue());
         }
         return shape;
+    }
+
+
+
+
+    // Добавьте этот метод в HelloController
+
+    private Shape rebuildShapeWithStyle(Shape currentShape, String actionToReplace) {
+        Polygon basePoly = drawingCanvas.getBasePolygon(currentShape);
+        if (basePoly == null) return currentShape;
+
+        // 1. Собираем параметры существующих декораторов
+        Color existingFillColor = null;
+        Color existingBorderColor = null;
+        double existingBorderWidth = 0;
+        Color existingShadowColor = null;
+        double existingShadowDx = 0;
+        double existingShadowDy = 0;
+
+        Shape temp = currentShape;
+        while (temp instanceof ShapeDecorator dec) {
+            if (dec instanceof FillDecorator f) {
+                existingFillColor = f.getFillColor();
+            } else if (dec instanceof BorderDecorator b) {
+                existingBorderColor = b.getStrokeColor();
+                existingBorderWidth = b.getWidth();
+            } else if (dec instanceof ShadowDecorator s) {
+                existingShadowColor = s.getShadowColor();
+                existingShadowDx = s.getDx();
+                existingShadowDy = s.getDy();
+            }
+            temp = dec.getInner();
+        }
+
+        // 2. Обновляем параметры в зависимости от того, что мы меняем
+        if (actionToReplace.equals("FILL")) {
+            existingFillColor = fillColorPicker.getValue();
+        } else if (actionToReplace.equals("BORDER")) {
+            existingBorderColor = borderColorPicker.getValue();
+            existingBorderWidth = borderWidthSpinner.getValue();
+        } else if (actionToReplace.equals("SHADOW")) {
+            existingShadowColor = shadowColorPicker.getValue();
+            existingShadowDx = shadowDxSpinner.getValue();
+            existingShadowDy = shadowDySpinner.getValue();
+        } else if (actionToReplace.equals("ALL_STYLES")) {
+            // Применяем заранее заданный стиль
+            existingFillColor = Color.RED;
+            existingShadowColor = Color.BLUE;
+            existingShadowDx = 15;
+            existingShadowDy = 15;
+            existingBorderColor = Color.GREEN;
+            existingBorderWidth = 5;
+        }
+
+        // 3. Собираем фигуру заново в ПРАВИЛЬНОМ порядке (Заливка -> Тень -> Контур)
+        Shape newShape = basePoly;
+
+        if (existingFillColor != null) {
+            newShape = new FillDecorator(newShape, existingFillColor);
+        }
+
+        if (existingShadowColor != null) {
+            newShape = new ShadowDecorator(newShape, existingShadowColor, existingShadowDx, existingShadowDy);
+        }
+
+        if (existingBorderColor != null) {
+            newShape = new BorderDecorator(newShape, existingBorderColor, existingBorderWidth);
+        }
+
+        return newShape;
     }
 }

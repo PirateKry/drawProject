@@ -6,6 +6,7 @@
 <?import javafx.scene.control.*?>
 <?import Model_Rebild.DrCanvas_R?>
 
+<?import javafx.scene.layout.StackPane?>
 <BorderPane xmlns:fx="http://javafx.com/fxml"
             fx:controller="org.example.drawproject.HelloController">
 
@@ -24,6 +25,15 @@
                 <Button fx:id="savePngButton"  text="Сохранить PNG"/>
                 <Button fx:id="saveTextButton" text="Сохранить вектор"/>
                 <Button fx:id="loadTextButton" text="Загрузить вектор"/>
+
+                <!-- рисовалка зареее опред стилем -->
+                <Button fx:id="styleButton" text="Тень и контур"/>
+
+                <!-- декоры для уже имеющегося декоратора -->
+                <Button fx:id="styleFillButton" text="Заливка"/>
+                <Button fx:id="styleBorderButton" text="Контур"/>
+                <Button fx:id="styleShadowButton" text="Тень"/>
+
             </HBox>
 
             <!--параметры растровых фигур-->
@@ -68,6 +78,13 @@
     </top>
 
     <center>
-        <DrCanvas_R fx:id="drawingCanvas" width="800" height="500"/>
+        <StackPane>
+            <!-- Padding создает отступы от краев. Рамка будет по краям Padding -->
+            <StackPane style="-fx-padding: 15; -fx-border-color: black; -fx-border-width: 2; -fx-background-color: white;"
+                       StackPane.alignment="CENTER">
+                <!-- Здесь мы привязываем размер холста к размеру контейнера -->
+                <DrCanvas_R fx:id="drawingCanvas" width="1500" height="700"/>
+            </StackPane>
+        </StackPane>
     </center>
 </BorderPane>

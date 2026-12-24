@@ -67,7 +67,7 @@ public class VectorTextLoader {
                         shape = null;
                         vertices = null;
                     }
-                    default -> { /* неизвестные строки игнорируем */ }
+                    default -> { }//неизвестные строки игнорируем
                 }
             }
         }
